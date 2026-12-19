@@ -319,6 +319,25 @@ def events():
 def event_create():
     db=get_db()
     if request.method=="POST":
+                event_date = request.form.get("event_date")
+        start_time = request.form.get("start_time")
+
+        if not event_date:
+            flash("Please select an event date.", "danger")
+            return redirect(url_for("event_create"))
+
+        try:
+            selected_datetime = datetime.strptime(
+                event_date + " " + (start_time or "00:00"),
+                "%Y-%m-%d %H:%M"
+            )
+        except ValueError:
+            flash("Invalid event date or time.", "danger")
+            return redirect(url_for("event_create"))
+
+        if selected_datetime <= datetime.now():
+            flash("You cannot create an event in the past.", "danger")
+            return redirect(url_for("event_create"))
         data=[request.form.get(k) for k in ["title","description","category","event_date","start_time","end_time","venue"]]
         capacity=request.form.get("capacity",20)
         try: capacity=max(1,int(capacity))
@@ -341,6 +360,25 @@ def event_edit(event_id):
     db=get_db(); event=db.execute("SELECT * FROM events WHERE id=?",(event_id,)).fetchone()
     if not event: return "Event not found",404
     if request.method=="POST":
+                event_date = request.form.get("event_date")
+        start_time = request.form.get("start_time")
+
+        if not event_date:
+            flash("Please select an event date.", "danger")
+            return redirect(url_for("event_edit", event_id=event_id))
+
+        try:
+            selected_datetime = datetime.strptime(
+                event_date + " " + (start_time or "00:00"),
+                "%Y-%m-%d %H:%M"
+            )
+        except ValueError:
+            flash("Invalid event date or time.", "danger")
+            return redirect(url_for("event_edit", event_id=event_id))
+
+        if selected_datetime <= datetime.now():
+            flash("You cannot create an event in the past.", "danger")
+            return redirect(url_for("event_edit", event_id=event_id))
         db.execute("""UPDATE events SET title=?,description=?,category=?,event_date=?,start_time=?,end_time=?,venue=?,capacity=?,
                       required_skills=?,registration_deadline=?,coordinator_id=? WHERE id=?""",
                    (request.form.get("title"),request.form.get("description"),request.form.get("category"),
