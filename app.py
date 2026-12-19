@@ -1,5 +1,6 @@
 import os, sqlite3, csv, io
 from datetime import datetime, date
+from zoneinfo import ZoneInfo
 from functools import wraps
 from flask import Flask, render_template, request, redirect, url_for, session, flash, g, Response, send_from_directory
 from werkzeug.security import generate_password_hash, check_password_hash
@@ -9,6 +10,11 @@ BASE_DIR = os.path.abspath(os.path.dirname(__file__))
 DB_PATH = os.path.join(BASE_DIR, "instance", "volunteer_management.db")
 UPLOAD_DIR = os.path.join(BASE_DIR, "static", "uploads")
 ALLOWED_EXTENSIONS = {"png", "jpg", "jpeg", "pdf", "doc", "docx"}
+
+INDIA_TZ = ZoneInfo("Asia/Kolkata")
+
+def india_now():
+    return datetime.now(INDIA_TZ)
 
 app = Flask(__name__)
 app.secret_key = os.environ.get("SECRET_KEY", "change-this-secret-key-before-deployment")
@@ -319,7 +325,7 @@ def events():
 def event_create():
     db=get_db()
     if request.method=="POST":
-                event_date = request.form.get("event_date")
+        event_date = request.form.get("event_date")
         start_time = request.form.get("start_time")
 
         if not event_date:
@@ -330,13 +336,13 @@ def event_create():
             selected_datetime = datetime.strptime(
                 event_date + " " + (start_time or "00:00"),
                 "%Y-%m-%d %H:%M"
-            )
+            ).replace(tzinfo=INDIA_TZ)
         except ValueError:
             flash("Invalid event date or time.", "danger")
             return redirect(url_for("event_create"))
 
-        if selected_datetime <= datetime.now():
-            flash("You cannot create an event in the past.", "danger")
+        if selected_datetime <= india_now():
+            flash("Event date and time must be in the future.", "danger")
             return redirect(url_for("event_create"))
         data=[request.form.get(k) for k in ["title","description","category","event_date","start_time","end_time","venue"]]
         capacity=request.form.get("capacity",20)
@@ -352,7 +358,7 @@ def event_create():
         flash("Event created and volunteers notified.","success")
         return redirect(url_for("events"))
     coordinators=db.execute("SELECT id,name FROM users WHERE role='coordinator' AND status='approved'").fetchall()
-    return render_template("event_form.html",event=None,coordinators=coordinators)
+    return render_template("event_form.html",event=None,coordinators=coordinators, now_date=india_now().date().isoformat())
 
 @app.route("/events/<int:event_id>/edit", methods=["GET","POST"])
 @roles_required("admin")
@@ -360,7 +366,7 @@ def event_edit(event_id):
     db=get_db(); event=db.execute("SELECT * FROM events WHERE id=?",(event_id,)).fetchone()
     if not event: return "Event not found",404
     if request.method=="POST":
-                event_date = request.form.get("event_date")
+        event_date = request.form.get("event_date")
         start_time = request.form.get("start_time")
 
         if not event_date:
@@ -371,13 +377,13 @@ def event_edit(event_id):
             selected_datetime = datetime.strptime(
                 event_date + " " + (start_time or "00:00"),
                 "%Y-%m-%d %H:%M"
-            )
+            ).replace(tzinfo=INDIA_TZ)
         except ValueError:
             flash("Invalid event date or time.", "danger")
             return redirect(url_for("event_edit", event_id=event_id))
 
-        if selected_datetime <= datetime.now():
-            flash("You cannot create an event in the past.", "danger")
+        if selected_datetime <= india_now():
+            flash("Event date and time must be in the future.", "danger")
             return redirect(url_for("event_edit", event_id=event_id))
         db.execute("""UPDATE events SET title=?,description=?,category=?,event_date=?,start_time=?,end_time=?,venue=?,capacity=?,
                       required_skills=?,registration_deadline=?,coordinator_id=? WHERE id=?""",
@@ -388,7 +394,7 @@ def event_edit(event_id):
                     request.form.get("coordinator_id") or None,event_id))
         db.commit(); flash("Event updated.","success"); return redirect(url_for("events"))
     coordinators=db.execute("SELECT id,name FROM users WHERE role='coordinator' AND status='approved'").fetchall()
-    return render_template("event_form.html",event=event,coordinators=coordinators)
+    return render_template("event_form.html",event=event,coordinators=coordinators,now_date=india_now().date().isoformat())
 
 @app.route("/events/<int:event_id>/cancel", methods=["POST"])
 @roles_required("admin")
