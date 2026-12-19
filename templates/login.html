@@ -1,5 +1,67 @@
-{% extends "base.html" %}{% block title %}Login{% endblock %}{% block content %}
-<div class="auth-wrap"><div class="auth-card"><div class="auth-icon"><i class="fa-solid fa-user-shield"></i></div><h2>Welcome back</h2><p class="text-muted">Sign in to your VolunteerHub account.</p>
-<form method="post"><div class="mb-3"><label class="form-label">Email address</label><input class="form-control" type="email" name="email" required placeholder="you@example.com"></div><div class="mb-3"><label class="form-label">Password</label><input class="form-control" type="password" name="password" required></div><button class="btn btn-green w-100 py-2">Login <i class="fa-solid fa-arrow-right ms-2"></i></button></form>
-<div class="text-center mt-3 small">New here? <a href="{{ url_for('register') }}">Create a volunteer account</a></div>
-</div></div>{% endblock %}
+
+{% extends "base.html" %}
+
+{% block title %}Login{% endblock %}
+
+{% block content %}
+<div class="auth-wrap">
+    <div class="auth-card">
+        <div class="auth-icon">
+            <i class="fa-solid fa-user-shield"></i>
+        </div>
+
+        <h2>Welcome back</h2>
+        <p class="text-muted">Sign in to your VolunteerHub account.</p>
+
+        <form method="post">
+            <div class="mb-3">
+                <label class="form-label">Email address</label>
+                <input class="form-control" type="email"
+                       name="email" required placeholder="you@example.com">
+            </div>
+
+            <div class="mb-3">
+                <label class="form-label">Password</label>
+
+                <div class="input-group">
+                    <input class="form-control" type="password"
+                           name="password" id="loginPassword" required>
+
+                    <button class="btn btn-outline-secondary"
+                            type="button"
+                            onclick="togglePassword()"
+                            aria-label="Show password">
+                        <i class="fa-solid fa-eye" id="eyeIcon"></i>
+                    </button>
+                </div>
+            </div>
+
+            <button class="btn btn-green w-100 py-2">
+                Login <i class="fa-solid fa-arrow-right ms-2"></i>
+            </button>
+        </form>
+
+        <div class="text-center mt-3 small">
+            New here?
+            <a href="{{ url_for('register') }}">Create a volunteer account</a>
+        </div>
+    </div>
+</div>
+
+<script>
+function togglePassword() {
+    const password = document.getElementById("loginPassword");
+    const eye = document.getElementById("eyeIcon");
+
+    if (password.type === "password") {
+        password.type = "text";
+        eye.classList.remove("fa-eye");
+        eye.classList.add("fa-eye-slash");
+    } else {
+        password.type = "password";
+        eye.classList.remove("fa-eye-slash");
+        eye.classList.add("fa-eye");
+    }
+}
+</script>
+{% endblock %}
