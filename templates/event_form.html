@@ -65,8 +65,10 @@
 
             <div class="col-md-4">
                 <label class="form-label">Registration deadline</label>
-                <input class="form-control" type="date" name="registration_deadline"
-                       value="{{ event.registration_deadline if event else '' }}">
+               <input class="form-control" type="date"
+       name="registration_deadline"
+       min="{{ now_date }}"
+       value="{{ event.registration_deadline if event else '' }}">
             </div>
 
             <div class="col-md-4">
